@@ -1,34 +1,12 @@
-import undetected_chromedriver as uc
 from selenium.webdriver.remote.remote_connection import RemoteConnection
 from bs4 import BeautifulSoup
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import TimeoutException, NoSuchElementException
 import time
-
-def scrape_with_selenium(url):
-
-    # Start browser (undetected)
-    options = uc.ChromeOptions()             
-    options.add_argument("--disable-blink-features=AutomationControlled")
-    options.add_argument("--start-maximized")
-    RemoteConnection.set_timeout(300)
-    driver = uc.Chrome(options=options)
-    
-    
-    try:
-        
-        print(f"Opening page: {url}")
-        driver.get(url)
-        time.sleep(4)
-        html = driver.page_source
-        driver.quit()
-        soup = BeautifulSoup(html, "html.parser")
-        text = soup.get_text(separator="\n", strip=True)
-        
-    except Exception as e:
-        
-        print(f"Error scraping {url}: {e}")
-        text = None
-        
-    return text
+import pandas as pd
 
 def scrape_multiple_urls(url_list):
 
@@ -39,14 +17,15 @@ def scrape_multiple_urls(url_list):
 
         try:
             
-            options = uc.ChromeOptions()
-            options.add_argument("--disable-blink-features=AutomationControlled")
-            options.add_argument("--start-maximized")
+            options = webdriver.ChromeOptions()
+            options.add_argument('--headless')  # Run in background
+            options.add_argument('--no-sandbox')
+            options.add_argument('--disable-dev-shm-usage')
+            options.add_argument('user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
             
-            
-            driver = uc.Chrome(options=options)
-            driver.set_page_load_timeout(300)
-            driver.set_script_timeout(300)
+            driver = webdriver.Chrome(options=options)
+            driver.set_page_load_timeout(60)
+            driver.implicitly_wait(10)
             
             try:
                 driver.get(url)
@@ -68,5 +47,3 @@ def scrape_multiple_urls(url_list):
 
     
     return results
-
-    
