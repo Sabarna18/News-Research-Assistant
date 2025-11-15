@@ -255,6 +255,12 @@ with col1:
                 st.rerun()
     
     st.markdown("---")
+    options = {"Google" : "models/gemini-embedding-001",
+           "Hugging_face" : "sentence-transformers/all-mpnet-base-v2"}
+
+    option = st.selectbox("Select embeddings" , list(options.keys()))
+    embedding_model = options[option]
+    
     
     # Render text inputs dynamically
     inputs = []
@@ -322,18 +328,18 @@ if not st.session_state.documents_loaded:
                     
                     try:
                         # Step 1: Scraping
-                        status_text.text("📡 Gathering intelligence from sources...")
+                        status_text.text("📡 Gathering intelligence from sources (Scraping Web)...")
                         progress_bar.progress(20)
                         valid_urls = [url for url in inputs if url.strip()]
                         scraped_text = scrape_multiple_urls(valid_urls)
                         
                         # Step 2: Document preparation
-                        status_text.text("📄 Processing and indexing documents...")
+                        status_text.text("📄 Processing and indexing documents (Creating Documents)...")
                         progress_bar.progress(40)
                         docs = []
                         documents = []
                         i = 1
-                        store = Store()
+                        store = Store(embedding_model=embedding_model)
                         
                         for input_url in valid_urls:
                             if input_url in scraped_text:
@@ -347,13 +353,13 @@ if not st.session_state.documents_loaded:
                             i = i + 1
                         
                         # Step 3: Text splitting
-                        status_text.text("✂️ Chunking content for optimal retrieval...")
+                        status_text.text("✂️ Chunking content for optimal retrieval (splitting texts)...")
                         progress_bar.progress(60)
                         text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
                         chunks = text_splitter.split_documents(documents)
                         
                         # Step 4: Vector store creation
-                        status_text.text("🗄️ Building knowledge base...")
+                        status_text.text("🗄️ Building knowledge base (creating Vector Store and Embedding)...")
                         progress_bar.progress(80)
                         vectorstore = store.create_vector_db(documents=chunks)
                         retriever = store.create_retriever(vectorstore=vectorstore)
