@@ -17,10 +17,7 @@ class Agent():
         self.groq_llm = ChatGroq(model="llama-3.3-70b-versatile" , temperature=0.5 , timeout=5000)
         self.gemini_model = init_chat_model("google_genai:gemini-2.5-flash" , temperature=0.5)   
         
-    
-    
-        
-            
+                  
     def format_docs(self , docs):
         return "\n\n".join([doc.page_content for doc in docs])
 
