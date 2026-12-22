@@ -13,7 +13,8 @@ import React, { useState, useEffect, useRef } from "react";
  *  - Toast notifications
  */
 
-const API_BASE_URL = "http://localhost:8001";
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8001" ;
 const LOCAL_HISTORY_KEY = "rag_query_history_v1";
 
 const STAGES = [
