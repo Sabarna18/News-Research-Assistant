@@ -13,15 +13,33 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from store import Store
 from agents import Agent
 from dotenv import load_dotenv
+import logging
+import re
 
 load_dotenv()
+
+
+logger = logging.getLogger("uvicorn.error")
+MD_LINK_RE = re.compile(r"^\[[^\]]*\]\(([^)]+)\)$")
 
 def get_cors_origins() -> list[str]:
     raw_origins = os.getenv(
         "CORS_ORIGINS",
         "http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176",
     )
-    return [origin.strip().rstrip("/") for origin in raw_origins.split(",") if origin.strip()]
+    cleaned: list[str] = []
+    for item in raw_origins.split(","):
+        origin = item.strip().strip('"').strip("'")
+        match = MD_LINK_RE.match(origin)
+        if match:
+            origin = match.group(1).strip()
+        origin = origin.rstrip("/")
+        if origin:
+            cleaned.append(origin)
+    return cleaned
+
+cors_origins = get_cors_origins()
+logger.info("CORS allow_origins=%s", cors_origins)
 
 # Initialize FastAPI app
 app = FastAPI(
