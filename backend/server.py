@@ -1,16 +1,27 @@
-from fastapi import FastAPI, HTTPException, BackgroundTasks
+from fastapi import FastAPI, HTTPException, BackgroundTasks , Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, HttpUrl, Field
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 import uuid
 from enum import Enum
-
+import os
 from utils import scrape_multiple_urls
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from store import Store
 from agents import Agent
+from dotenv import load_dotenv
+
+load_dotenv()
+
+def get_cors_origins() -> list[str]:
+    raw_origins = os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176",
+    )
+    return [origin.strip().rstrip("/") for origin in raw_origins.split(",") if origin.strip()]
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -20,11 +31,12 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc"
 )
+cors_origins = get_cors_origins()
 
 # CORS middleware configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Configure appropriately for production
+    allow_origins=cors_origins,  # frontend URL
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -152,7 +164,7 @@ def get_session(session_id: str) -> Dict[str, Any]:
         raise HTTPException(status_code=404, detail="Session not found")
     return sessions[session_id]
 
-async def process_documents(session_id: str):
+def process_documents(session_id: str):
     """Background task to process documents"""
     session = sessions[session_id]
     
@@ -415,16 +427,24 @@ async def get_embedding_models():
 
 # Error handlers
 @app.exception_handler(HTTPException)
-async def http_exception_handler(request, exc):
-    return {
-        "error": exc.detail,
-        "status_code": exc.status_code
-    }
+async def http_exception_handler(request: Request, exc: HTTPException):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "error": exc.detail,
+            "status_code": exc.status_code,
+        },
+        headers=exc.headers,
+    )
+
 
 @app.exception_handler(Exception)
-async def general_exception_handler(request, exc):
-    return {
-        "error": "Internal server error",
-        "detail": str(exc),
-        "status_code": 500
-    }
+async def general_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": "Internal server error",
+            "detail": str(exc),  # consider omitting or redacting in production
+            "status_code": 500,
+        },
+    )

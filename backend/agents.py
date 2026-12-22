@@ -14,7 +14,7 @@ load_dotenv()
 class Agent():
     
     def __init__(self):
-        self.groq_llm = ChatGroq(model="llama-3.3-70b-versatile" , temperature=0.5 , timeout=5000)
+        self.groq_llm = ChatGroq(model="openai/gpt-oss-120b" , temperature=0.5 , timeout=60)
         self.gemini_model = init_chat_model("google_genai:gemini-2.5-flash" , temperature=0.5)   
         
                   
